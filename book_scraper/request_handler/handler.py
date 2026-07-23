@@ -13,7 +13,6 @@ session.headers.update(HEADERS)
 
 
 def get_html(url: str) -> str | None:
-    """Safe GET request with try/except returning raw HTML text."""
     try:
         response = session.get(url, timeout=10)
 
@@ -38,7 +37,6 @@ def get_html(url: str) -> str | None:
 
 
 def download_image(img_url: str, category_name: str, book_title: str, image_dir: str = "images") -> str:
-    """Download image to the category folder under image_dir."""
     category_folder = os.path.join(image_dir, category_name.replace("/", "-"))
 
     if not os.path.exists(category_folder):

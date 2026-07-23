@@ -24,3 +24,8 @@ book_scraper/images/
 *.njsproj
 *.sln
 *.swp
+
+# Environment variables
+.env
+backend/.env
+frontend/.env

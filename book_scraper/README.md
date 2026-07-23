@@ -1,76 +1,72 @@
 # 📚 Book Store Web Scraper
 
-Web scraping project jo [books.toscrape.com](https://books.toscrape.com/index.html) se **saara book data** category-wise scrape karta hai aur usko structured CSV file + local images me save karta hai.
+This is a Python web scraping module that crawls [books.toscrape.com](https://books.toscrape.com/index.html) recursively, extracts book details category-wise, and saves them in a structured CSV format as well as downloading the covers locally.
 
-## 🎯 Kya kya scrape hota hai
+## 🎯 Scraped Fields
 
 | Field | Description |
 |---|---|
-| Category | Book kis category me hai (Travel, Mystery, Fiction, etc.) |
-| Title | Book ka naam |
-| Price | Book ki price (£) |
-| Rating | 1 se 5 stars |
-| Availability | In Stock / Out of Stock |
+| Category | The genre/category of the book (e.g. Travel, Mystery, Fiction) |
+| Title | The name of the book |
+| Price | The pricing in GBP (£) |
+| Rating | Star ratings from 1 to 5 |
+| Availability | Stock status (In Stock / Out of Stock) |
 | UPC | Unique product code |
-| Image_Path | Local saved image ka path |
-| Product_URL | Book ke original page ka link |
+| Image_Path | The local disk path to the downloaded cover image |
+| Product_URL | Link back to the book's product page |
 
 ## 🛠 Libraries Used
 
-- **requests** → HTTP requests bhejne ke liye (webpage ka HTML fetch karna)
-- **BeautifulSoup4 (bs4)** → HTML parse karke data nikalne ke liye
-- **pandas** → Data ko clean CSV format me save karne ke liye
-- **lxml** → Fast HTML parser (bs4 ke sath use hota hai)
+* **requests**: Used to send HTTP queries and fetch HTML code.
+* **BeautifulSoup4 (bs4)**: Used to parse the raw HTML structure and extract DOM details.
+* **pandas**: Utilized to clean, structure, and save data into CSV format.
+* **lxml**: Fast XML/HTML parser helper.
 
-> **Note:** Ye website static HTML serve karti hai (JavaScript rendering nahi hoti — jo data browser me dikhta hai, wahi seedha `requests` ke response me bhi mil jata hai). Isliye Selenium ki zaroorat nahi padi — `requests + BeautifulSoup` he sabse fast aur lightweight combo hai is tarah ki sites ke liye.
+> **Note**: This website serves static HTML pages without dynamic JavaScript rendering. Thus, using lightweight `requests + BeautifulSoup` is significantly faster and less resource-heavy than launching a heavy Selenium automation browser.
 
-## 📂 Project Structure
+## 📂 Structure
 
-```
+```text
 book_scraper/
 │
-├── scraper.py            # Main scraping script
-├── requirements.txt       # Sari required libraries
-├── README.md               # Ye file
+├── main.py                # Main scraping script
+├── upload_to_mongo.py     # Script to seed scraper data into MongoDB collections
+├── requirements.txt       # Required dependencies
+├── README.md              # This file
 │
-├── images/                 # Category-wise downloaded book images
-│   ├── Travel/
-│   ├── Mystery/
-│   └── ...
-│
-└── output/
-    └── books_data.csv       # Final scraped data
+├── soup_parser/           # Parsing modules
+└── request_handler/       # HTTP fetch managers
 ```
 
-## ▶️ Kaise chalayein
+## ▶️ How to Run
 
-1. Virtual environment banayein (optional but recommended):
-```bash
-python -m venv venv
-venv\Scripts\activate      # Windows
-source venv/bin/activate   # Mac/Linux
-```
+1. **Create Virtual Environment** (optional but recommended):
+   ```bash
+   python -m venv venv
+   venv\Scripts\activate      # Windows
+   source venv/bin/activate   # Mac/Linux
+   ```
 
-2. Libraries install karein:
-```bash
-pip install -r requirements.txt
-```
+2. **Install Dependencies**:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-3. Scraper chalayein:
-```bash
-python scraper.py
-```
+3. **Run Scraper**:
+   ```bash
+   python main.py
+   ```
 
-## 💡 Approach / Logic (Supervisor ko explain karne ke liye)
+4. **Upload Scraped Data to MongoDB**:
+   Ensure `.env` contains the correct database URI, and run:
+   ```bash
+   python upload_to_mongo.py
+   ```
 
-1. **Homepage se categories nikalta hoon** (sidebar se) — `for loop` se har category visit karta hoon.
-2. Har category ke andar **pagination handle** hoti hai (`while True` loop, jab tak "next" button mile).
-3. Har book ke product page par jakar detail nikalta hoon — **title, price, rating, stock, UPC, image**.
-4. Rating "One/Two/Three/Four/Five" (text) ko dictionary mapping se number me convert karta hoon.
-5. Har image ko uski category ke folder me download karke save karta hoon.
-6. **try/except** har network request pe lagaya hai — taake agar koi page fail ho ya internet issue ho to poora script crash na ho, sirf woh ek item skip ho.
-7. Sara data ek list of dictionaries me collect hota hai, phir **pandas DataFrame** bana kar CSV me save karta hoon.
+## 💡 Scraping Logic
 
-## ⚠️ Selenium kyun nahi use ki
-
-Selenium tab zaroori hoti hai jab website JavaScript se dynamically content load kare (React/Angular apps, infinite scroll, login-required pages) ya browser interaction (click, scroll, form fill) ki zarurat ho. Ye site simple static HTML serve karti hai, isliye `requests` se direct HTML mil jata hai — Selenium lagana yahan unnecessary overhead hota (slow, zyada resource consumption).
+1. Extracts category page links from the sidebar index.
+2. Loops through categories and handles pagination (looks for the "Next" buttons recursively).
+3. Accesses each book details page to scrape Title, UPC, Price, Rating, Availability, and Description.
+4. Downloads book images locally, organizing them into category-specific subfolders.
+5. Employs `try/except` blocks around network connections to prevent script crashes on network failure.

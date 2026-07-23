@@ -10,12 +10,13 @@ from soup_parser.parser import parse_categories, parse_books_from_page
 
 BASE_URL = "https://books.toscrape.com/"
 HOME_PAGE = BASE_URL + "index.html"
-IMAGE_DIR = "images"
+# Resolve the absolute path to the root 'images' directory
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+IMAGE_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "images"))
 OUTPUT_DIR = "output"
 CSV_FILE = os.path.join(OUTPUT_DIR, "books_data.csv")
 
 # Agar image download bhi chahiye to True rakhein.
-# False karne se script aur bhi fast ho jayegi (sirf CSV banega).
 DOWNLOAD_IMAGES = True
 
 
@@ -76,7 +77,16 @@ def main():
                 for book in page_books:
                     raw_img_url = book.pop("Raw_Image_URL", "N/A")
                     if DOWNLOAD_IMAGES and raw_img_url != "N/A":
-                        book["Image_Path"] = download_image(raw_img_url, cat_name, book["Title"], IMAGE_DIR)
+                        local_path = download_image(raw_img_url, cat_name, book["Title"], IMAGE_DIR)
+                        if local_path and local_path != "N/A":
+                            # Get relative path starting with 'images' to prevent absolute path leak
+                            root_dir = os.path.abspath(os.path.join(IMAGE_DIR, ".."))
+                            rel_path = os.path.relpath(local_path, start=root_dir)
+                            # Convert backslashes to forward slashes and build the localhost URL
+                            url_friendly = rel_path.replace("\\", "/")
+                            book["Image_Path"] = f"http://localhost:8000/{url_friendly}"
+                        else:
+                            book["Image_Path"] = "N/A"
                     else:
                         book["Image_Path"] = raw_img_url
                     books_in_category.append(book)
